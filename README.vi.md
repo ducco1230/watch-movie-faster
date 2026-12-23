@@ -9,7 +9,7 @@ Userscript (Tampermonkey) tự đổi tốc độ video: chạy chậm khi có t
 ## Video ví dụ
 ![Demo](docs/demo.gif)
 
-[Xem bản có tiếng (MP4)](docs/demo.mp4)
+Video minh họa được dựng lại theo cách script chạy (không phải quay màn hình). [Xem bản có tiếng (MP4)](docs/demo.mp4)
 
 ## Tính năng
 - Nhận diện thoại theo phụ đề rời hoặc bằng AI (Silero VAD), dự phòng bằng đo âm lượng.

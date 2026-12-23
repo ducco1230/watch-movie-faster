@@ -9,7 +9,7 @@ A Tampermonkey userscript that changes video speed automatically: slower during 
 ## Demo
 ![Demo](docs/demo.gif)
 
-[Watch with sound (MP4)](docs/demo.mp4)
+Illustration edited to show how the script behaves (not a screen recording). [Watch with sound (MP4)](docs/demo.mp4)
 
 ## Features
 - Detects dialogue from subtitle tracks or with AI (Silero VAD), with a volume-based fallback.
