@@ -1,4 +1,4 @@
-# What Movie Faster
+# Watch Movie Faster
 
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/hoangminhduc)
 
@@ -14,7 +14,7 @@ Phần tự bấm menu phụ đề chỉ chạy trên trang có cấu trúc menu
 
 ## Cài đặt
 1. Cài tiện ích Tampermonkey.
-2. Mở [link cài đặt](https://raw.githubusercontent.com/ducco1230/what-movie-faster/main/video-speed-buttons.user.js) rồi bấm Install (hoặc tạo script mới và dán nội dung file vào).
+2. Mở [link cài đặt](https://raw.githubusercontent.com/ducco1230/watch-movie-faster/main/video-speed-buttons.user.js) rồi bấm Install (hoặc tạo script mới và dán nội dung file vào).
 3. Tải lại trang xem phim.
 
 ## Phím tắt (bàn phím số)

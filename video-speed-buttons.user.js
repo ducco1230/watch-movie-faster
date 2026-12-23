@@ -1,12 +1,12 @@
 // ==UserScript==
 // @name         Video Speed Keys (auto dialogue, VAD)
 // @namespace    duc.videospeed
-// @version      8.8
+// @version      8.9
 // @description  Tự đổi tốc độ: có thoại -> tốc độ thoại, không thoại -> nhanh hơn. Dùng AI Silero VAD, tự lùi về đo âm lượng nếu không tải được. Chế độ: phụ đề rời (gộp tất cả / 1 phụ đề) / AI giọng nói. Numpad: + - | Shift + - | * | / | . | Enter | 0 (đổi chế độ) | 1 (lớp phụ đề riêng, 4 đổi ngôn ngữ). Tự chọn phụ đề tiếng Việt nếu có. Numpad 5: danh sách phím. Numpad 2: học tiếng Anh (sub Anh + nghĩa từ khó), 3 đổi mức lọc.
-// @homepageURL  https://github.com/ducco1230/what-movie-faster
-// @supportURL   https://github.com/ducco1230/what-movie-faster/issues
-// @updateURL    https://raw.githubusercontent.com/ducco1230/what-movie-faster/main/video-speed-buttons.user.js
-// @downloadURL  https://raw.githubusercontent.com/ducco1230/what-movie-faster/main/video-speed-buttons.user.js
+// @homepageURL  https://github.com/ducco1230/watch-movie-faster
+// @supportURL   https://github.com/ducco1230/watch-movie-faster/issues
+// @updateURL    https://raw.githubusercontent.com/ducco1230/watch-movie-faster/main/video-speed-buttons.user.js
+// @downloadURL  https://raw.githubusercontent.com/ducco1230/watch-movie-faster/main/video-speed-buttons.user.js
 // @match        *://*/*
 // @run-at       document-idle
 // @grant        none
