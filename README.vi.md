@@ -6,6 +6,11 @@
 
 Userscript (Tampermonkey) tự đổi tốc độ video: chạy chậm khi có thoại, chạy nhanh khi không có thoại. Điều khiển bằng bàn phím số.
 
+## Video ví dụ
+![Demo](docs/demo.gif)
+
+[Xem bản có tiếng (MP4)](docs/demo.mp4)
+
 ## Tính năng
 - Nhận diện thoại theo phụ đề rời hoặc bằng AI (Silero VAD), dự phòng bằng đo âm lượng.
 - Chế độ học tiếng Anh: phụ đề tiếng Anh, kèm nghĩa tiếng Việt của từ khó, nhớ các từ đã biết.

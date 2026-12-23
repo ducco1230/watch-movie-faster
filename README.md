@@ -6,6 +6,11 @@
 
 A Tampermonkey userscript that changes video speed automatically: slower during dialogue, faster when nobody is talking. Controlled from the numpad.
 
+## Demo
+![Demo](docs/demo.gif)
+
+[Watch with sound (MP4)](docs/demo.mp4)
+
 ## Features
 - Detects dialogue from subtitle tracks or with AI (Silero VAD), with a volume-based fallback.
 - Language learning mode: English subtitles with translations of the harder words into your language, and it remembers the words you know.
