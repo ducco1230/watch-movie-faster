@@ -1,48 +1,52 @@
 # Watch Movie Faster
 
+**English** | [Tiếng Việt](README.vi.md)
+
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/hoangminhduc)
 
-Userscript (Tampermonkey) tự đổi tốc độ video: chạy chậm khi có thoại, chạy nhanh khi không có thoại. Điều khiển bằng bàn phím số.
+A Tampermonkey userscript that changes video speed automatically: slower during dialogue, faster when nobody is talking. Controlled from the numpad.
 
-## Tính năng
-- Nhận diện thoại theo phụ đề rời hoặc bằng AI (Silero VAD), dự phòng bằng đo âm lượng.
-- Chế độ học tiếng Anh: phụ đề tiếng Anh, kèm nghĩa tiếng Việt của từ khó, nhớ các từ đã biết.
-- Tự chọn phụ đề (tiếng Việt, không có thì tiếng Anh), bật phụ đề gốc của trình duyệt và sync phụ đề.
-- Thống kê thời gian tiết kiệm.
+## Features
+- Detects dialogue from subtitle tracks or with AI (Silero VAD), with a volume-based fallback.
+- Language learning mode: English subtitles with translations of the harder words into your language, and it remembers the words you know.
+- Picks subtitles automatically (your language, otherwise English), turns on the browser's native subtitles and runs subtitle sync.
+- Shows how much time you have saved.
 
-Phần tự bấm menu phụ đề chỉ chạy trên trang có cấu trúc menu mà script được viết cho. Các phần khác chạy trên mọi trang có thẻ `<video>` (trừ khi trang chặn đọc âm thanh).
+Automatic subtitle menu clicking only works on sites whose menu matches the one the script was written for. The rest works on any page with a `<video>` element, unless the site blocks audio access.
 
-## Cài đặt
-1. Cài tiện ích Tampermonkey.
-2. Mở [link cài đặt](https://raw.githubusercontent.com/ducco1230/watch-movie-faster/main/video-speed-buttons.user.js) rồi bấm Install (hoặc tạo script mới và dán nội dung file vào).
-3. Tải lại trang xem phim.
+## Install
+1. Install the Tampermonkey extension.
+2. Open the [install link](https://raw.githubusercontent.com/ducco1230/watch-movie-faster/main/video-speed-buttons.user.js) and click Install.
+3. Reload the movie page.
 
-## Phím tắt (bàn phím số)
-| Phím | Chức năng |
+## Language
+The interface is Vietnamese for Vietnamese browsers and English for everyone else. Subtitles and translations follow your browser language. To override it, set `MY_LANGUAGE` at the top of the script (for example `'es'` or `'fr'`), or press `Shift` + `*` and reload. Learning mode needs a language other than English.
+
+## Shortcuts (numpad)
+| Key | Action |
 |---|---|
-| `5` | Hiện danh sách phím |
-| `+` / `-` | Tốc độ khi có thoại |
-| `Shift` + `+` / `-` | Tốc độ khi không thoại |
-| `*` | Bật/tắt tự nhận diện thoại |
-| `0` | Đổi cách nhận diện (phụ đề gộp / 1 phụ đề / AI) |
-| `7` / `8` | Về tốc độ thoại muộn / sớm hơn |
-| `.` | Bật/tắt toàn bộ script |
-| `2` | Bật/tắt chế độ học tiếng Anh |
-| `3` | Đổi mức lọc từ khó |
-| `6` | Đánh dấu từ đã biết |
-| `1` / `4` | Lớp phụ đề riêng / đổi ngôn ngữ của lớp đó |
-| `9` | Xem câu phụ đề script đang đọc |
-| `Enter` / `Shift` + `Enter` | Xem / xóa thống kê |
+| `5` | Show the shortcut list |
+| `+` / `-` | Speed during dialogue |
+| `Shift` + `+` / `-` | Speed without dialogue |
+| `*` | Dialogue detection on/off |
+| `0` | Detection method (all subtitle tracks / one track / AI) |
+| `7` / `8` | Slow down later / earlier before a line |
+| `.` | Whole script on/off |
+| `2` | Learning mode on/off |
+| `3` | Word difficulty filter |
+| `6` | Mark known words |
+| `1` / `4` | Overlay subtitles / change overlay language |
+| `9` | Show the subtitle the script is reading |
+| `Enter` / `Shift` + `Enter` | Show / reset time saved |
 | `/` | Debug |
+| `Shift` + `*` | Switch interface language |
 
-Các tùy chọn khác nằm ở phần `Cài đặt` đầu file.
+Other options are in the settings section at the top of the script (comments are in Vietnamese).
 
-## Kết nối mạng
-- Thư viện AI tải từ cdn.jsdelivr.net.
-- Danh sách từ phổ biến lấy từ [hermitdave/FrequencyWords](https://github.com/hermitdave/FrequencyWords).
-- Dịch từ dùng bộ dịch có sẵn của Chrome. Nếu không dùng được, từng từ khó được gửi tới Google Dịch.
+## Network use
+- AI libraries are loaded from cdn.jsdelivr.net.
+- The word frequency list comes from [hermitdave/FrequencyWords](https://github.com/hermitdave/FrequencyWords).
+- Words are translated with Chrome's built-in translator. If it is unavailable, each hard word is sent to Google Translate.
 
-## Ủng hộ ☕
-Script chia sẻ hoàn toàn miễn phí. Nếu thấy hữu ích và muốn mời mình ly cà phê thì tùy tâm, không donate vẫn dùng đầy đủ.
-
-- Ko-fi: https://ko-fi.com/hoangminhduc
+## Support ☕
+The script is free. If you find it useful and feel like buying me a coffee, it's up to you: https://ko-fi.com/hoangminhduc

@@ -1,8 +1,9 @@
 // ==UserScript==
 // @name         Video Speed Keys (auto dialogue, VAD)
 // @namespace    duc.videospeed
-// @version      8.9
-// @description  Tự đổi tốc độ: có thoại -> tốc độ thoại, không thoại -> nhanh hơn. Dùng AI Silero VAD, tự lùi về đo âm lượng nếu không tải được. Chế độ: phụ đề rời (gộp tất cả / 1 phụ đề) / AI giọng nói. Numpad: + - | Shift + - | * | / | . | Enter | 0 (đổi chế độ) | 1 (lớp phụ đề riêng, 4 đổi ngôn ngữ). Tự chọn phụ đề tiếng Việt nếu có. Numpad 5: danh sách phím. Numpad 2: học tiếng Anh (sub Anh + nghĩa từ khó), 3 đổi mức lọc.
+// @version      9.0
+// @description  Speeds up videos when nobody is talking and slows down for dialogue (subtitles or AI voice detection). English-learning subtitles. Numpad controls, press 5 for help. UI: English / Vietnamese.
+// @description:vi Tự đổi tốc độ: có thoại -> tốc độ thoại, không thoại -> nhanh hơn. Dùng AI Silero VAD, tự lùi về đo âm lượng nếu không tải được. Chế độ: phụ đề rời (gộp tất cả / 1 phụ đề) / AI giọng nói. Numpad: + - | Shift + - | * | / | . | Enter | 0 (đổi chế độ) | 1 (lớp phụ đề riêng, 4 đổi ngôn ngữ). Tự chọn phụ đề tiếng Việt nếu có. Numpad 5: danh sách phím. Numpad 2: học tiếng Anh (sub Anh + nghĩa từ khó), 3 đổi mức lọc.
 // @homepageURL  https://github.com/ducco1230/watch-movie-faster
 // @supportURL   https://github.com/ducco1230/watch-movie-faster/issues
 // @updateURL    https://raw.githubusercontent.com/ducco1230/watch-movie-faster/main/video-speed-buttons.user.js
@@ -35,12 +36,33 @@
 
   // Tự chọn phụ đề khi video có (cần bật "Use native subtitles" nếu trang có tùy chọn đó)
   const AUTO_SUB = true;
-  // Thứ tự ưu tiên ngôn ngữ phụ đề: có tiếng Việt thì chọn tiếng Việt, không có thì tiếng Anh.
-  // re: khớp với language hoặc tên của phụ đề; name: chữ gõ vào ô tìm kiếm của menu.
+  // Ngôn ngữ của bạn / Your language: '' = tự nhận (auto), hoặc 'vi', 'en', 'es', 'fr'...
+  // Dùng cho giao diện (vi, còn lại là tiếng Anh), phụ đề ưu tiên và ngôn ngữ dịch từ khó. Shift + Numpad * để đổi nhanh.
+  const MY_LANGUAGE = '';
+  const browserLang = () => (navigator.language || 'en').split('-')[0].toLowerCase();
+  function detectLang() {
+    try {
+      const saved = localStorage.getItem('vsk_lang');
+      if (saved) return saved;
+      // người đã dùng bản tiếng Việt trước đây thì giữ tiếng Việt
+      if (['vsk_talk', 'vsk_quiet', 'vsk_mode', 'vsk_saved_all'].some(k => localStorage.getItem(k) !== null)) return 'vi';
+    } catch (e) {}
+    if ((navigator.languages || [navigator.language || '']).some(l => /^vi\b/i.test(l))) return 'vi';
+    try { if (/Ho_Chi_Minh|Saigon/.test(Intl.DateTimeFormat().resolvedOptions().timeZone)) return 'vi'; } catch (e) {}
+    return browserLang();
+  }
+  const MY = MY_LANGUAGE || detectLang();
+  const L = (vi, en) => (MY === 'vi' ? vi : en);
+  const langName = code => { try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(code); } catch (e) { return code; } };
+
   const LEARN_LABEL = 'VSK học tiếng Anh';
-  const AUTO_SUB_PREF = [
-    { re: /^vi\b|vietnam|tiếng việt/i, name: 'Vietnamese' },
-    { re: /^en\b|english/i, name: 'English' },
+  // Thứ tự ưu tiên phụ đề: ngôn ngữ của bạn, không có thì tiếng Anh.
+  // re: khớp với language hoặc tên của phụ đề; name: chữ gõ vào ô tìm kiếm của menu.
+  const PREF_EN = { re: /^en\b|english/i, name: 'English' };
+  const AUTO_SUB_PREF = MY === 'en' ? [PREF_EN] : [
+    MY === 'vi' ? { re: /^vi\b|vietnam|tiếng việt/i, name: 'Vietnamese' }
+      : { re: new RegExp('^' + MY + '\\b|' + langName(MY), 'i'), name: langName(MY) },
+    PREF_EN,
   ];
   const AUTO_SUB_AVOID = /forced|sdh|hearing/i;         // không chọn các loại này
   const AUTO_SYNC = true;     // tự chạy "Sync subtitle to audio" của trang sau khi có phụ đề
@@ -78,16 +100,18 @@
   const fmt = sec => {
     const neg = sec < 0, a = Math.abs(Math.round(sec));
     const h = Math.floor(a / 3600), m = Math.floor((a % 3600) / 60), s = a % 60;
-    const t = h > 0 ? `${h}g ${String(m).padStart(2, '0')}p ${String(s).padStart(2, '0')}s`
-      : m > 0 ? `${m}p ${String(s).padStart(2, '0')}s` : `${s}s`;
+    const hu = L('g', 'h'), mu = L('p', 'm');
+    const t = h > 0 ? `${h}${hu} ${String(m).padStart(2, '0')}${mu} ${String(s).padStart(2, '0')}s`
+      : m > 0 ? `${m}${mu} ${String(s).padStart(2, '0')}s` : `${s}s`;
     return (neg ? '-' : '') + t;
   };
   const statLine = (label, saved, media) => {
-    if (media < 1) return `${label}: chưa có dữ liệu`;
+    if (media < 1) return `${label}: ${L('chưa có dữ liệu', 'no data yet')}`;
     const pct = Math.round((saved / media) * 100);
-    return `${label}: tiết kiệm ${fmt(saved)} (xem ${fmt(media - saved)} thay vì ${fmt(media)}, ${pct}%)`;
+    return L(`${label}: tiết kiệm ${fmt(saved)} (xem ${fmt(media - saved)} thay vì ${fmt(media)}, ${pct}%)`,
+      `${label}: saved ${fmt(saved)} (watched ${fmt(media - saved)} instead of ${fmt(media)}, ${pct}%)`);
   };
-  const statsText = () => statLine('Trang này', savedPage, mediaPage) + '\n' + statLine('Tổng cộng', savedAll, mediaAll);
+  const statsText = () => statLine(L('Trang này', 'This page'), savedPage, mediaPage) + '\n' + statLine(L('Tổng cộng', 'Total'), savedAll, mediaAll);
 
   function track(v, s, now) {
     const t = v.currentTime;
@@ -185,9 +209,9 @@
     s.subUse = use;
     s.subCounts = use.map(cueSig);
     s.subInfo = use.length === 1
-      ? `${use[0].label || use[0].language || '?'}: ${cues.length} câu thoại`
-      : `gộp ${use.length} phụ đề: ${cues.length} câu thoại`;
-    if (skipped) s.subInfo += `, bỏ ${skipped} câu mô tả âm thanh/hát`;
+      ? `${use[0].label || use[0].language || '?'}: ${cues.length} ${L('câu thoại', 'lines')}`
+      : L(`gộp ${use.length} phụ đề: ${cues.length} câu thoại`, `${use.length} subtitle tracks merged: ${cues.length} lines`);
+    if (skipped) s.subInfo += L(`, bỏ ${skipped} câu mô tả âm thanh/hát`, `, ${skipped} sound/song lines skipped`);
     log('phụ đề:', s.subInfo, '| tất cả track:', all.map(t => `${t.label || t.language}(${t.mode},${nOf(t)})`).join(' '));
   }
 
@@ -293,14 +317,15 @@
 
   // ===== Học tiếng Anh: sub tiếng Anh là chính, dòng trên chỉ dịch các từ khó =====
   // Phím Numpad 2 bật/tắt, Numpad 3 đổi mức lọc. Vẽ bằng phụ đề gốc của trình duyệt.
-  var learnOn = false, learnRank = 3000;
-  try { learnOn = localStorage.getItem('vsk_learn') === '1'; learnRank = parseInt(localStorage.getItem('vsk_learn_rank'), 10) || 3000; } catch (e) {}
+  var learnOn = false, learnRank = 3000;   // chế độ học cần ngôn ngữ khác tiếng Anh
+  try { learnOn = MY !== 'en' && localStorage.getItem('vsk_learn') === '1'; learnRank = parseInt(localStorage.getItem('vsk_learn_rank'), 10) || 3000; } catch (e) {}
   const LEARN_LEVELS = [1500, 3000, 6000];   // từ nằm trong N từ phổ biến nhất thì không dịch
   const LEARN_MAX = 3;                        // tối đa số từ dịch mỗi câu
   const FREQ_URL = 'https://cdn.jsdelivr.net/gh/hermitdave/FrequencyWords@master/content/2018/en/en_50k.txt';
   let freq = null, freqLoading = false, freqRetryAt = 0;
   let dict = {};
-  try { dict = JSON.parse(localStorage.getItem('vsk_dict') || '{}'); } catch (e) {}
+  const DICT_KEY = MY === 'vi' ? 'vsk_dict' : 'vsk_dict_' + MY;
+  try { dict = JSON.parse(localStorage.getItem(DICT_KEY) || '{}'); } catch (e) {}
   const learnState = new WeakMap();   // video -> { track, src, n, items }
 
   async function loadFreq() {
@@ -312,7 +337,7 @@
       const m = new Map();
       (await r.text()).split('\n').forEach((line, i) => { const w = line.split(' ')[0]; if (w) m.set(w, i + 1); });
       freq = m;
-    } catch (e) { freqRetryAt = Date.now() + 60000; console.warn('[VSK] không tải được danh sách từ thông dụng:', e.message); toast('Không tải được danh sách từ', 2500); }
+    } catch (e) { freqRetryAt = Date.now() + 60000; console.warn('[VSK] không tải được danh sách từ thông dụng:', e.message); toast(L('Không tải được danh sách từ', 'Could not load the word list'), 2500); }
     freqLoading = false;
   }
 
@@ -371,12 +396,12 @@
     if (translator || translatorTried) return;
     translatorTried = true;
     try {
-      if (window.Translator) translator = await window.Translator.create({ sourceLanguage: 'en', targetLanguage: 'vi' });
+      if (window.Translator) translator = await window.Translator.create({ sourceLanguage: 'en', targetLanguage: MY });
     } catch (e) { log('Translator của Chrome chưa dùng được:', e.message); translatorTried = false; translator = null; }
   }
   async function translateWord(w) {
     if (translator) return (await translator.translate(w)).trim();
-    const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=' + encodeURIComponent(w));
+    const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=' + encodeURIComponent(MY) + '&dt=t&q=' + encodeURIComponent(w));
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return String((await r.json())[0][0][0]).trim();
   }
@@ -398,7 +423,7 @@
       const order = st.items.filter(i => i.cue.endTime >= v.currentTime).concat(st.items.filter(i => i.cue.endTime < v.currentTime));
       for (const it of order) for (const w of it.words) if (!(w in dict) && !need.includes(w)) need.push(w);
       for (const w of need.slice(0, 15)) dict[w] = await translateWord(w);
-      if (need.length) { try { localStorage.setItem('vsk_dict', JSON.stringify(dict)); } catch (e) {} }
+      if (need.length) { try { localStorage.setItem(DICT_KEY, JSON.stringify(dict)); } catch (e) {} }
       st.items.forEach(paint);
     } catch (e) { log('lỗi dịch:', e.message); }
     translating = false;
@@ -431,7 +456,7 @@
       }
       if (v.clientWidth <= 200) continue;
       if (!freq) { loadFreq(); continue; }
-      const cand = subTracks(v).filter(t => matchLang(t, AUTO_SUB_PREF[1].re) && cueCount(t) > 0);
+      const cand = subTracks(v).filter(t => matchLang(t, PREF_EN.re) && cueCount(t) > 0);
       if (!cand.length) continue;   // chưa tải sub tiếng Anh: autoMenu sẽ chọn trong menu trang
       // ưu tiên bản đang hiện (bạn vừa chọn), không thì giữ bản đang dùng
       const src = cand.find(t => t.mode === 'showing') || (st && cand.includes(st.src) ? st.src : cand[0]);
@@ -491,7 +516,7 @@
       if (pick.mode === 'showing') continue;
       if (other) { try { other.mode = 'disabled'; } catch (e) {} }          // lần đầu: thay phụ đề mặc định của trang
       try { pick.mode = 'showing'; } catch (e) {}
-      if (!s.autoSubApplied) { toast('Phụ đề: ' + trackName(pick), 1500); log('tự chọn phụ đề', trackName(pick)); }
+      if (!s.autoSubApplied) { toast(L('Phụ đề: ', 'Subtitles: ') + trackName(pick), 1500); log('tự chọn phụ đề', trackName(pick)); }
       s.autoSubApplied = true;
     }
   }
@@ -548,7 +573,7 @@
     const btn = subBtn();
     if (!btn) return 'wait';
     const tracks = subTracks(v);
-    const EN = AUTO_SUB_PREF[1];
+    const EN = PREF_EN;
     if (tracks.some(t => cueCount(t) > 0 && (!learnOn || matchLang(t, EN.re)))) {   // đã có phụ đề cần dùng
       if (!AUTO_NATIVE || nativeDone.has(v)) return true;
       if (menuIsOpen()) return 'wait';              // bạn đang mở menu: để lần sau
@@ -603,7 +628,7 @@
       }
     }
     const got = loadedTrack();
-    if (got) toast('Phụ đề: ' + trackName(got), 1500);
+    if (got) toast(L('Phụ đề: ', 'Subtitles: ') + trackName(got), 1500);
     const nativeOk = await nativeStep(v, btn);
     if (menuIsOpen()) btn.click();   // đóng menu
     return !!got && nativeOk;
@@ -675,7 +700,7 @@
     const before = offsetText(), sig = cueSig(track), t0 = Date.now();
     syncing = true;
     try {
-      toast('Đang sync phụ đề...', 2500);
+      toast(L('Đang sync phụ đề...', 'Syncing subtitles...'), 2500);
       const sb = start;
       sb.click();
       await sleep(3000);
@@ -685,7 +710,7 @@
       await sleep(1000);
       const v = vids().find(x => x.clientWidth > 200);
       if (v) readOffset(v);
-      toast('Sync phụ đề xong' + (offsetText() ? ': ' + offsetText().replace(/\s+/g, '') : ''), 2500);
+      toast(L('Sync phụ đề xong', 'Subtitle sync done') + (offsetText() ? ': ' + offsetText().replace(/\s+/g, '') : ''), 2500);
     } finally {
       syncing = false;
       if (document.querySelector('.menu-back-btn') || menuIsOpen() || startBtn()) btn.click();   // đóng menu
@@ -698,7 +723,7 @@
     const v = vids().find(x => x.clientWidth > 200 && !x.paused && x.currentTime > 3);
     if (!v || !subBtn()) return;
     const loaded = subTracks(v).filter(t => cueCount(t) > 0);
-    const track = loaded.find(t => t.mode === 'showing') || (learnOn && loaded.find(t => matchLang(t, AUTO_SUB_PREF[1].re))) || loaded[0];
+    const track = loaded.find(t => t.mode === 'showing') || (learnOn && loaded.find(t => matchLang(t, PREF_EN.re))) || loaded[0];
     if (!track || synced.has(track)) return;
     menuBusy = true;
     try {
@@ -865,13 +890,13 @@
   let helpEl = null;
   function toggleHelp() {
     if (helpEl && helpEl.isConnected) { helpEl.remove(); return; }
-    const onOff = b => (b ? 'BẬT' : 'TẮT');
-    const modes = { subAll: 'phụ đề, gộp', subOne: 'phụ đề, 1 bản', ai: 'AI' };
+    const onOff = b => (b ? L('BẬT', 'ON') : L('TẮT', 'OFF'));
+    const modes = { subAll: L('phụ đề, gộp', 'subs, merged'), subOne: L('phụ đề, 1 bản', 'subs, one'), ai: 'AI' };
     helpEl = document.createElement('div');
     helpEl.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:2147483647;' +
       'max-height:92vh;overflow:auto;padding:14px 22px;border-radius:12px;background:rgba(0,0,0,.85);color:#fff;' +
       'font:500 16px/1.6 system-ui,sans-serif;white-space:pre;text-align:left;pointer-events:none;';
-    helpEl.textContent = [
+    helpEl.textContent = L([
       'PHÍM TẮT (bàn phím số)          bấm 5 để đóng',
       '',
       `+ / -          tốc độ khi có thoại  (${talk}x)`,
@@ -891,7 +916,29 @@
       'Enter          xem thời gian tiết kiệm',
       'Shift Enter    xóa thống kê',
       '/              debug',
-    ].join('\n');
+      `Shift + *      ngôn ngữ / language`,
+    ], [
+      'SHORTCUTS (numpad)              press 5 to close',
+      '',
+      `+ / -          speed during dialogue  (${talk}x)`,
+      `Shift + / -    speed without dialogue  (${quiet}x)`,
+      `*              dialogue detection  (${onOff(auto)})`,
+      `0              detection method  (${modes[mode]})`,
+      `7 / 8          slow down later / earlier  (${subLead}s early)`,
+      `.              whole script on/off  (${onOff(enabled)})`,
+      '',
+      `2              English learning mode  (${onOff(learnOn)})`,
+      `3              word difficulty filter  (${learnRank})`,
+      `6              mark known words  (${known.size})`,
+      `1              overlay subtitles  (${onOff(ovOn)})`,
+      '4              change overlay language',
+      '',
+      '9              show the subtitle the script reads',
+      'Enter          time saved',
+      'Shift Enter    reset stats',
+      '/              debug',
+      'Shift + *      ngôn ngữ / language',
+    ]).join('\n');
     const fs = document.fullscreenElement;
     (fs && fs.tagName !== 'VIDEO' ? fs : document.documentElement).appendChild(helpEl);
   }
@@ -900,8 +947,8 @@
   let picker = null;   // { words, video, resume }
   const knownList = [];   // thứ tự vừa đánh dấu, để hoàn tác
   function pickerText() {
-    return 'Đã biết từ nào?\n' + picker.words.map((w, i) => `${i + 1}  ${w}: ${dict[w] || '…'}`).join('\n') +
-      (knownList.length ? `\n0  hoàn tác "${knownList[knownList.length - 1]}"` : '') + '\n6  đóng';
+    return L('Đã biết từ nào?\n', 'Which word do you know?\n') + picker.words.map((w, i) => `${i + 1}  ${w}: ${dict[w] || '…'}`).join('\n') +
+      (knownList.length ? `\n0  ${L('hoàn tác', 'undo')} "${knownList[knownList.length - 1]}"` : '') + L('\n6  đóng', '\n6  close');
   }
   function refreshLearn(v) {
     const st = learnState.get(v);
@@ -917,12 +964,12 @@
   function openPicker() {
     const v = vids().find(x => x.clientWidth > 200);
     const st = v && learnState.get(v);
-    if (!learnOn || !st || !st.items.length) { toast('Bật chế độ học (phím 2) trước', 2000); return; }
+    if (!learnOn || !st || !st.items.length) { toast(L('Bật chế độ học (phím 2) trước', 'Turn on learning mode first (key 2)'), 2000); return; }
     // câu đang hiện, hoặc câu có từ khó gần nhất trong 10 giây vừa qua
     const T = v.currentTime;
     const it = st.items.filter(i => i.words.length && i.cue.startTime <= T && i.cue.endTime > T - 10)
       .sort((a, b) => b.cue.startTime - a.cue.startTime)[0];
-    if (!it && !knownList.length) { toast('Không có từ nào vừa dịch', 1500); return; }
+    if (!it && !knownList.length) { toast(L('Không có từ nào vừa dịch', 'No recently translated words'), 1500); return; }
     picker = { words: it ? it.words.slice() : [], video: v, resume: !v.paused };
     v.pause();
     toast(pickerText(), 600000);
@@ -935,7 +982,7 @@
     const i = Number(n[1]), v = picker.video;
     if (i === 0) {
       const w = knownList.pop();
-      if (w) { known.delete(w); saveKnown(); refreshLearn(v); closePicker(); toast('Sẽ dịch lại: ' + w, 1500); }
+      if (w) { known.delete(w); saveKnown(); refreshLearn(v); closePicker(); toast(L('Sẽ dịch lại: ', 'Will translate again: ') + w, 1500); }
       return true;
     }
     const w = picker.words[i - 1];
@@ -944,7 +991,7 @@
     picker.words.splice(i - 1, 1);
     refreshLearn(v);
     if (picker.words.length) toast(pickerText(), 600000);
-    else { closePicker(); toast('Đã nhớ: ' + w, 1500); }
+    else { closePicker(); toast(L('Đã nhớ: ', 'Marked as known: ') + w, 1500); }
     return true;
   }
 
@@ -982,7 +1029,7 @@
       save('vsk_on', enabled ? 1 : 0);
       if (!enabled) vids().forEach(v => { v.playbackRate = 1; });
       console.log('[VSK]', enabled ? 'BẬT' : 'TẮT (xem bình thường, 1x)');
-      toast(enabled ? 'Tốc độ tự động: BẬT' : 'Tốc độ tự động: TẮT (1x)');
+      toast(enabled ? L('Tốc độ tự động: BẬT', 'Auto speed: ON') : L('Tốc độ tự động: TẮT (1x)', 'Auto speed: OFF (1x)'));
       e.preventDefault();
       e.stopPropagation();
       return;
@@ -991,21 +1038,21 @@
       const v = vids().find(x => x.clientWidth > 200);
       if (e.code === 'Numpad4') {
         const tr = v ? subTracks(v).filter(t => cueCount(t) > 0) : [];
-        if (!tr.length) toast('Chưa có phụ đề rời nào đã tải', 2000);
+        if (!tr.length) toast(L('Chưa có phụ đề rời nào đã tải', 'No subtitle track loaded yet'), 2000);
         else {
           ovOn = true; try { localStorage.setItem('vsk_ov', '1'); } catch (err) {}
           ovAdopt(tr[(tr.indexOf(ovTrack) + 1) % tr.length]);
-          toast('Phụ đề riêng: ' + trackName(ovTrack), 2000);
+          toast(L('Phụ đề riêng: ', 'Overlay subtitles: ') + trackName(ovTrack), 2000);
         }
       } else {
         ovOn = !ovOn;
         try { localStorage.setItem('vsk_ov', ovOn ? '1' : '0'); } catch (err) {}
-        if (!ovOn) { ovRelease(); toast('Phụ đề riêng: TẮT'); }
+        if (!ovOn) { ovRelease(); toast(L('Phụ đề riêng: TẮT', 'Overlay subtitles: OFF')); }
         else {
           ovTrack = null;
           const p = v && ovPick(v);
           if (p) ovAdopt(p);
-          toast('Phụ đề riêng: BẬT\n' + (p ? trackName(p) : '(chưa thấy phụ đề rời)'), 2500);
+          toast(L('Phụ đề riêng: BẬT\n', 'Overlay subtitles: ON\n') + (p ? trackName(p) : L('(chưa thấy phụ đề rời)', '(no subtitle track found)')), 2500);
         }
       }
       e.preventDefault();
@@ -1018,13 +1065,15 @@
       if (e.code === 'Numpad3') {
         learnRank = LEARN_LEVELS[(LEARN_LEVELS.indexOf(learnRank) + 1) % LEARN_LEVELS.length];
         try { localStorage.setItem('vsk_learn_rank', learnRank); } catch (err) {}
-        toast('Chỉ dịch từ ngoài ' + learnRank + ' từ phổ biến nhất', 2500);
+        toast(L('Chỉ dịch từ ngoài ' + learnRank + ' từ phổ biến nhất', 'Only translating words outside the top ' + learnRank), 2500);
+      } else if (MY === 'en') {
+        toast("Learning mode needs your own language.\nSet MY_LANGUAGE at the top of the script (e.g. 'es').", 4000);
       } else {
         learnOn = !learnOn;
         try { localStorage.setItem('vsk_learn', learnOn ? '1' : '0'); } catch (err) {}
         if (learnOn) { initTranslator(); loadFreq(); if (ovOn) { ovOn = false; ovRelease(); } }
         vids().forEach(v => menuTries.delete(v));   // cho phép chọn lại phụ đề trong menu trang
-        toast(learnOn ? 'Học tiếng Anh: BẬT' : 'Học tiếng Anh: TẮT', 2000);
+        toast(learnOn ? L('Học tiếng Anh: BẬT', 'Learning mode: ON') : L('Học tiếng Anh: TẮT', 'Learning mode: OFF'), 2000);
       }
       learnTick();
       e.preventDefault();
@@ -1033,7 +1082,7 @@
     }
 if (e.code === 'Numpad9') {   // xem script đang đọc phụ đề thế nào
       const v = vids().find(x => x.clientWidth > 200);
-      let msg = 'Chế độ AI (không dựa vào phụ đề)';
+      let msg = L('Chế độ AI (không dựa vào phụ đề)', 'AI mode (not using subtitles)');
       if (v && mode !== 'ai') {
         const s = getState(v);
         s.subScanAt = -1e9;
@@ -1041,8 +1090,8 @@ if (e.code === 'Numpad9') {   // xem script đang đọc phụ đề thế nào
         const off = offsetFor(s.subUse), T = v.currentTime - off;
         const cue = (s.subUse || []).flatMap(t => Array.from(t.cues || [])).find(c => c.startTime <= T && T < c.endTime);
         msg = s.subStarts
-          ? 'Lệch đang cộng: ' + off + 's (trang báo ' + siteOffset + 's)\nScript thấy lúc này: ' + (cue ? String(cue.text).replace(/<[^>]*>/g, '') : '(không có thoại)')
-          : 'Không đọc được phụ đề, đang dùng AI';
+          ? L('Lệch đang cộng: ' + off + 's (trang báo ' + siteOffset + 's)\nScript thấy lúc này: ', 'Offset applied: ' + off + 's (site says ' + siteOffset + 's)\nScript sees now: ') + (cue ? String(cue.text).replace(/<[^>]*>/g, '') : L('(không có thoại)', '(no dialogue)'))
+          : L('Không đọc được phụ đề, đang dùng AI', 'Cannot read subtitles, using AI');
       }
       toast(msg, 4000);
       e.preventDefault();
@@ -1052,37 +1101,41 @@ if (e.code === 'Numpad9') {   // xem script đang đọc phụ đề thế nào
     if (e.code === 'Numpad7' || e.code === 'Numpad8') {   // chỉnh độ báo trước câu thoại (chế độ phụ đề)
       subLead = Math.min(3, Math.max(0.1, Math.round((subLead + (e.code === 'Numpad8' ? 0.2 : -0.2)) * 10) / 10));
       save('vsk_lead', subLead);
-      toast('Về tốc độ thoại sớm ' + subLead + 's' + (mode === 'ai' ? '\n(chỉ có tác dụng ở chế độ phụ đề)' : ''), 1800);
+      toast(L('Về tốc độ thoại sớm ', 'Slow down early by ') + subLead + 's' + (mode === 'ai' ? L('\n(chỉ có tác dụng ở chế độ phụ đề)', '\n(subtitle mode only)') : ''), 1800);
       e.preventDefault();
       e.stopPropagation();
       return;
     }
     if (e.code === 'NumpadAdd' || e.code === 'NumpadSubtract') {
       const d = e.code === 'NumpadAdd' ? STEP : -STEP;
-      if (e.shiftKey) { quiet = clamp(quiet + d); save('vsk_quiet', quiet); toast('Không thoại: ' + quiet + 'x'); }
-      else { talk = clamp(talk + d); save('vsk_talk', talk); toast('Thoại: ' + talk + 'x'); }
+      if (e.shiftKey) { quiet = clamp(quiet + d); save('vsk_quiet', quiet); toast(L('Không thoại: ', 'No dialogue: ') + quiet + 'x'); }
+      else { talk = clamp(talk + d); save('vsk_talk', talk); toast(L('Thoại: ', 'Dialogue: ') + talk + 'x'); }
+    } else if (e.code === 'NumpadMultiply' && e.shiftKey) {   // đổi ngôn ngữ / switch language
+      const next = MY === 'vi' ? (browserLang() === 'vi' ? 'en' : browserLang()) : 'vi';
+      try { localStorage.setItem('vsk_lang', next); } catch (err) {}
+      toast(next === 'vi' ? 'Đã chuyển sang tiếng Việt\nTải lại trang để áp dụng' : 'Language: ' + langName(next) + '\nReload the page to apply', 3000);
     } else if (e.code === 'NumpadMultiply') {
       auto = !auto; save('vsk_auto', auto ? 1 : 0);
-      toast(auto ? 'Tự nhận diện thoại: BẬT' : 'Tự nhận diện thoại: TẮT (cố định ' + talk + 'x)');
+      toast(auto ? L('Tự nhận diện thoại: BẬT', 'Dialogue detection: ON') : L('Tự nhận diện thoại: TẮT (cố định ', 'Dialogue detection: OFF (fixed ') + talk + 'x)');
     } else if (e.code === 'Numpad0') {
       const order = ['subAll', 'subOne', 'ai'];
-      const names = { subAll: 'phụ đề rời, gộp tất cả', subOne: 'phụ đề rời, chỉ 1 phụ đề', ai: 'AI nhận diện giọng nói' };
+      const names = { subAll: L('phụ đề rời, gộp tất cả', 'subtitles, all tracks merged'), subOne: L('phụ đề rời, chỉ 1 phụ đề', 'subtitles, one track'), ai: L('AI nhận diện giọng nói', 'AI voice detection') };
       mode = order[(order.indexOf(mode) + 1) % order.length];
       try { localStorage.setItem('vsk_mode', mode); } catch (err) {}
-      let msg = 'Chế độ: ' + names[mode];
+      let msg = L('Chế độ: ', 'Mode: ') + names[mode];
       const v = vids().find(x => x.clientWidth > 200);
       if (mode !== 'ai' && v) {
         const s = getState(v);
         s.subScanAt = -1e9; s.subUse = null;
         refreshSubs(v, s, performance.now());
-        msg += s.subStarts ? '\n' + s.subInfo : '\n(không thấy phụ đề rời, tạm dùng AI)';
+        msg += s.subStarts ? '\n' + s.subInfo : L('\n(không thấy phụ đề rời, tạm dùng AI)', '\n(no subtitle track, using AI)');
       }
       toast(msg, 3000);
     } else if (e.code === 'NumpadEnter') {
       if (e.shiftKey) {
         savedPage = mediaPage = savedAll = mediaAll = 0;
         persist();
-        toast('Đã xóa thống kê thời gian tiết kiệm');
+        toast(L('Đã xóa thống kê thời gian tiết kiệm', 'Time-saved stats cleared'));
       } else {
         toast(statsText(), 4500);
       }
