@@ -11,6 +11,8 @@ Userscript (Tampermonkey) tự đổi tốc độ video: chạy chậm khi có t
 
 Video minh họa được dựng lại theo cách script chạy (không phải quay màn hình). [Xem bản có tiếng (MP4)](docs/demo.mp4)
 
+Cảnh phim: trích từ *Tears of Steel*, (CC) Blender Foundation | [mango.blender.org](https://mango.blender.org), giấy phép [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Đã đổi tốc độ, thêm nhãn và phụ đề.
+
 ## Tính năng
 - Nhận diện thoại theo phụ đề rời hoặc bằng AI (Silero VAD), dự phòng bằng đo âm lượng.
 - Chế độ học tiếng Anh: phụ đề tiếng Anh, kèm nghĩa tiếng Việt của từ khó, nhớ các từ đã biết.

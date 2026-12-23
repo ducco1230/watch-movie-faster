@@ -11,6 +11,8 @@ A Tampermonkey userscript that changes video speed automatically: slower during 
 
 Illustration edited to show how the script behaves (not a screen recording). [Watch with sound (MP4)](docs/demo.mp4)
 
+Footage: excerpt from *Tears of Steel*, (CC) Blender Foundation | [mango.blender.org](https://mango.blender.org), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Speed changed, labels and captions added.
+
 ## Features
 - Detects dialogue from subtitle tracks or with AI (Silero VAD), with a volume-based fallback.
 - Language learning mode: English subtitles with translations of the harder words into your language, and it remembers the words you know.
